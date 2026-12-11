@@ -33,7 +33,9 @@
 7. **The biggest risks are platform risks, not competitors:**
    - Telegram is throttled in Russia, with mass outages on 8–9 Dec 2026;
    - the state messenger MAX reports more than 90M daily users;
-   - the account that reads chats can be banned.
+   - the account that reads chats can be banned;
+   - Telegram's terms prohibit scraping content and using it in deployed AI, which is Peekora's core mechanism (see [section 7](#7-market-signals));
+   - Polar's Acceptable Use Policy prohibits "lead generation" and "Job boards" (see [section 7](#7-market-signals)).
 8. **The KILL/CONTINUE criteria remain valid** (see [section 9](#9-killcontinue-criteria-check)). No change is required. Two optional additions are proposed for approval.
 
 ---
@@ -413,8 +415,11 @@ None of them can read Telegram group chats.
   - MAX reports more than 90M daily users (2 Oct 2026). [iphones.ru](https://www.iphones.ru/1390372)
   - Some lead tools (Чатолов) already monitor MAX and VK. [chatolov.com](https://chatolov.com/) *(snippet)*
 - **Telegram rules for apps:**
-  - The API Terms forbid using Telegram data to train AI models (§1.5) and allow Telegram to cut API access (§4). [core.telegram.org/api/terms](https://core.telegram.org/api/terms)
-  - Classifying messages with an LLM is not training, but the data must not be reused for training.
+  - The API Terms (§1.5) restrict using Telegram data for AI and allow Telegram to cut API access (§4). [core.telegram.org/api/terms](https://core.telegram.org/api/terms)
+  - **Correction (2026-12-12): the ban is broader than training.** Telegram's content licensing terms say: "Telegram firmly prohibits the scraping, indexing, harvesting, aggregation or use of data obtained from its platform to train, fine-tune, validate or otherwise engage in the development, enhancement, benchmarking or **deployment** of artificial intelligence, machine learning models and similar technologies." The same terms also say: "Access to user-generated content for any purpose other than ordinary, legitimate, and intended use of the Telegram platform as its user is prohibited." [telegram.org/tos/content-licensing](https://telegram.org/tos/content-licensing)
+  - Exceptions require "explicit, informed, affirmative and continued consent" from all relevant users, limited to the specific chat.
+  - **Consequence:** the memo's core mechanism (reading many chats through MTProto, then running embeddings and an LLM check) conflicts with these terms. Competitors that parse chats (section 6) carry the same risk. This is a platform-terms risk, not a technical one. It is recorded here for the owner's decision and does not change the approved memo.
+- **Payment provider rules:** Polar's Acceptable Use Policy (effective 1 Oct 2026) lists "lead generation", "Job boards" and "Services to circumvent the rules, paywalls or terms of other services" among prohibited categories, and "Marketing & outreach tools" among those that need closer review. [polar.sh/legal/acceptable-use-policy](https://polar.sh/legal/acceptable-use-policy) Whether Polar would accept Peekora is not confirmed.
 
 ---
 
