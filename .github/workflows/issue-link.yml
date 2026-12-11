@@ -1,0 +1,57 @@
+# Enforces the GitHub workflow from AGENTS.md on every pull request:
+#   1 Issue -> 1 Branch -> N Commits -> 1 Pull Request
+name: issue-link
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  issue-link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch name, PR body and commit messages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          fail=0
+
+          # 1. Branch name: <type>/<issue>-<slug>
+          if ! printf '%s' "$HEAD_REF" | grep -Eq '^(feat|fix|docs|chore|process|research|ci|test|refactor)/[0-9]+-[a-z0-9][a-z0-9-]*$'; then
+            echo "::error::Branch '$HEAD_REF' does not match <type>/<issue>-<slug> (see AGENTS.md)."
+            fail=1
+          fi
+
+          # 2. PR body: Closes #N or Refs #N
+          if ! printf '%s' "${PR_BODY:-}" | grep -Eiq '(^|[^[:alnum:]])(closes|refs) #[0-9]+'; then
+            echo "::error::The PR description has no 'Closes #N' or 'Refs #N' (see AGENTS.md)."
+            fail=1
+          fi
+
+          # 3. Every non-merge commit references an issue (#N)
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" \
+            --jq '.[] | [.sha[0:7], (.parents | length | tostring), (.commit.message | split("\n")[0]), (.commit.message | gsub("\n"; " "))] | @tsv' \
+            > commits.tsv
+          while IFS=$'\t' read -r sha parents subject message; do
+            if [ "$parents" -gt 1 ]; then
+              continue
+            fi
+            if ! printf '%s' "$message" | grep -Eq '#[0-9]+'; then
+              echo "::error::Commit $sha does not reference an Issue: $subject"
+              fail=1
+            fi
+          done < commits.tsv
+
+          if [ "$fail" -ne 0 ]; then
+            exit 1
+          fi
+          echo "OK: branch, PR description and all commits reference an Issue."
